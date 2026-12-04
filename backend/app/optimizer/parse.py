@@ -17,6 +17,16 @@ CANONICAL_SECTIONS = [
     "certifications",
 ]
 
+# Headings people actually use for each section ("PROJECT", "Work History", "Profile"...).
+SECTION_ALIASES: dict[str, tuple[str, ...]] = {
+    "summary": ("summary", "profile", "objective", "about me"),
+    "experience": ("experience", "employment", "work history"),
+    "education": ("education", "academics", "qualifications"),
+    "skills": ("skills", "technical skills", "tech stack"),
+    "projects": ("projects", "project", "portfolio"),
+    "certifications": ("certifications", "certification", "certificates", "licenses"),
+}
+
 
 def extract_text_from_upload(filename: str, content_type: str | None, content: bytes) -> str:
     settings = get_settings()
@@ -49,6 +59,9 @@ def extract_text_from_upload(filename: str, content_type: str | None, content: b
 def detect_sections(text: str) -> dict[str, list[str]]:
     """Deterministically check which canonical resume sections are present."""
     normalized = re.sub(r"[^a-z0-9\s]+", " ", text.lower())
-    present = [s for s in CANONICAL_SECTIONS if s in normalized]
-    missing = [s for s in CANONICAL_SECTIONS if s not in normalized]
+    present = [
+        s for s in CANONICAL_SECTIONS
+        if any(re.search(rf"\b{re.escape(alias)}\b", normalized) for alias in SECTION_ALIASES[s])
+    ]
+    missing = [s for s in CANONICAL_SECTIONS if s not in present]
     return {"present": present, "missing": missing}

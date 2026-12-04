@@ -221,8 +221,7 @@ export default function Optimizer() {
 
           {!result.ai_available && (
             <div className="alert" style={{ marginTop: 12 }}>
-              Showing the deterministic ATS score and keyword gaps. Add a free <code>GEMINI_API_KEY</code> on the
-              server to enable the AI rewrite.
+              The AI rewrite didn't run this time (the free AI service may be busy). Try again in a minute. Your ATS score and keyword gaps above are still accurate.
             </div>
           )}
 

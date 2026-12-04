@@ -127,7 +127,7 @@ export default function Tailor() {
           >
             {!opt.ai_available && (
               <p className="muted">
-                The AI rewrite isn't switched on for this server, so you're seeing the ATS score and keyword gaps only.
+                The AI rewrite didn't run this time (the free AI service may be busy). Try again in a minute. Your ATS score and keyword gaps above are still accurate.
               </p>
             )}
             {opt.unsupported_claims.length > 0 && (

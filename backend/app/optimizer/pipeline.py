@@ -21,15 +21,20 @@ from app.optimizer.jd import analyze_job_description
 
 
 def resume_dict_to_text(resume: dict[str, Any]) -> str:
-    """Flatten an optimized-resume dict back into text so it can be re-scored."""
+    """Flatten an optimized-resume dict back into text so it can be re-scored.
+
+    Section headings are kept: without them the re-score would count the
+    tailored resume as missing its sections and score it lower than the original.
+    """
     parts: list[str] = []
     if summary := resume.get("summary"):
-        parts.append(stringify_resume_item(summary))
+        parts += ["SUMMARY", stringify_resume_item(summary)]
     if skills := resume.get("skills"):
-        parts.append("Skills: " + ", ".join(stringify_resume_item(s) for s in skills))
+        parts += ["SKILLS", ", ".join(stringify_resume_item(s) for s in skills)]
     for section in ("experience", "projects", "education", "certifications"):
-        for item in resume.get(section) or []:
-            parts.append("- " + stringify_resume_item(item))
+        if items := resume.get(section) or []:
+            parts.append(section.upper())
+            parts += ["- " + stringify_resume_item(item) for item in items]
     return "\n".join(parts)
 
 
@@ -64,7 +69,7 @@ def optimize_resume_for_job(
         return result
 
     try:
-        raw = generate_optimized_resume(resume_text, job_description)
+        raw = generate_optimized_resume(resume_text, job_description, keywords)
     except AIServiceUnavailable:
         result["ai_available"] = False
         return result

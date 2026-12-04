@@ -7,18 +7,6 @@ and stable: the same resume and keywords always produce the same number.
 import re
 from typing import Any
 
-SECTION_KEYWORDS = [
-    "experience",
-    "education",
-    "skills",
-    "projects",
-    "summary",
-    "certifications",
-    "professional experience",
-    "work history",
-]
-
-
 def _normalize_text(text: str) -> str:
     return re.sub(r"[^a-z0-9\s]+", " ", text.lower())
 
@@ -80,12 +68,18 @@ def _weighted_keyword_score(
     }
 
 
+CORE_SECTIONS = ("summary", "experience", "education", "skills", "projects")
+
+
 def _section_presence_score(resume_text: str) -> tuple[float, list[str]]:
-    normalized = _normalize_text(resume_text)
-    present = [s for s in SECTION_KEYWORDS if s in normalized]
-    score = min(len(present) / len(SECTION_KEYWORDS), 1.0) * 100
-    weak = [s for s in SECTION_KEYWORDS if s not in normalized]
-    return score, weak
+    """Share of the five core sections present. Certifications are optional, so
+    missing them is reported but never lowers the score."""
+    from app.optimizer.parse import detect_sections
+
+    sections = detect_sections(resume_text)
+    present_core = [s for s in CORE_SECTIONS if s in sections["present"]]
+    score = len(present_core) / len(CORE_SECTIONS) * 100
+    return score, sections["missing"]
 
 
 def _formatting_score(resume_text: str) -> float:
