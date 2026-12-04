@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { api, getToken, setToken } from './api'
 import Applications from './pages/Applications'
 import DSA from './pages/DSA'
 import FollowUps from './pages/FollowUps'
 import Jobs from './pages/Jobs'
-import Login from './pages/Login'
 import Matching from './pages/Matching'
 import Optimizer from './pages/Optimizer'
 import Prep from './pages/Prep'
@@ -13,11 +12,15 @@ import ProgressPage from './pages/Progress'
 import Recruiters from './pages/Recruiters'
 import Settings from './pages/Settings'
 import Sources from './pages/Sources'
+import Start from './pages/Start'
+import Tailor from './pages/Tailor'
 import Today from './pages/Today'
 
 // The job-search pipeline, in the order you work through it.
 const NAV = [
-  { to: '/', label: 'Today', icon: '⌂' },
+  { to: '/', label: 'My jobs & prep', icon: '★' },
+  { to: '/tailor', label: 'Tailor to a JD', icon: '✎' },
+  { to: '/today', label: 'Today', icon: '⌂' },
   { to: '/jobs', label: 'Jobs', icon: '1' },
   { to: '/matching', label: 'Matching', icon: '2' },
   { to: '/optimizer', label: 'Resume', icon: '3' },
@@ -39,7 +42,7 @@ function readTheme(): Theme {
   }
 }
 
-function Shell({ onLogout }: { onLogout: () => void }) {
+function Shell({ onStartOver }: { onStartOver: () => void }) {
   const location = useLocation()
   const [dueCount, setDueCount] = useState(0)
   const [theme, setTheme] = useState<Theme>(readTheme)
@@ -90,8 +93,11 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           <button className="theme-toggle" onClick={() => setTheme(nextTheme[theme])}>
             Theme: {theme}
           </button>
-          <button className="theme-toggle" onClick={onLogout}>
-            Sign out
+          <button
+            className="theme-toggle"
+            onClick={() => window.confirm('Start over? Your résumé, jobs and progress in this session will be cleared.') && onStartOver()}
+          >
+            Start over
           </button>
         </div>
       </aside>
@@ -104,7 +110,9 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       </nav>
       <main className="main">
         <Routes>
-          <Route path="/" element={<Today />} />
+          <Route path="/" element={<Start />} />
+          <Route path="/tailor" element={<Tailor />} />
+          <Route path="/today" element={<Today />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/matching" element={<Matching />} />
           <Route path="/optimizer" element={<Optimizer />} />
@@ -122,42 +130,56 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   )
 }
 
-export default function App() {
-  const [authed, setAuthed] = useState<boolean | null>(null)
-
-  useEffect(() => {
-    if (!getToken()) {
-      setAuthed(false)
+/** Use the session token in this browser, or quietly start a private guest session. */
+async function ensureSession(): Promise<void> {
+  if (getToken()) {
+    try {
+      await api.auth.me()
       return
+    } catch {
+      setToken(null)
     }
-    api.auth
-      .me()
-      .then(() => setAuthed(true))
-      .catch(() => setAuthed(false))
+  }
+  setToken((await api.auth.guest()).token)
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [session, setSession] = useState(0)
+
+  const restart = useCallback(() => {
+    setToken(null)
+    setReady(false)
+    setError(null)
+    setSession((n) => n + 1)
   }, [])
 
   useEffect(() => {
-    const onUnauth = () => setAuthed(false)
-    window.addEventListener('hiretrack-unauthorized', onUnauth)
-    return () => window.removeEventListener('hiretrack-unauthorized', onUnauth)
-  }, [])
+    let cancelled = false
+    ensureSession()
+      .then(() => !cancelled && setReady(true))
+      .catch(() => !cancelled && setError('Could not reach the server. Please reload the page in a minute.'))
+    return () => {
+      cancelled = true
+    }
+  }, [session])
 
-  if (authed === null) {
+  useEffect(() => {
+    window.addEventListener('hiretrack-unauthorized', restart)
+    return () => window.removeEventListener('hiretrack-unauthorized', restart)
+  }, [restart])
+
+  if (!ready) {
     return (
-      <div className="muted" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-        Loading…
+      <div className="muted" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, textAlign: 'center' }}>
+        {error ?? 'Starting HireTrack… (the free server can take up to a minute to wake up)'}
       </div>
     )
   }
-  if (!authed) {
-    return <Login onAuthed={() => setAuthed(true)} />
-  }
   return (
     <BrowserRouter>
-      <Shell onLogout={() => {
-        setToken(null)
-        setAuthed(false)
-      }} />
+      <Shell key={session} onStartOver={restart} />
     </BrowserRouter>
   )
 }

@@ -20,6 +20,7 @@ from app.routers import (
     progress,
     recruiters,
     sources,
+    start,
 )
 
 settings = get_settings()
@@ -73,7 +74,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for module in (auth, profile, jobs, sources, matching, optimizer, applications, recruiters, dsa, prep, followups, progress):
+for module in (auth, start, profile, jobs, sources, matching, optimizer, applications, recruiters, dsa, prep, followups, progress):
     app.include_router(module.router)
 
 

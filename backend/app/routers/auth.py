@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
@@ -24,6 +26,20 @@ def signup(payload: AuthIn, db: DB):
     db.commit()
     seed_for_user(db, user, settings.prep_dir)
     return TokenOut(token=create_token(user.id), email=user.email)
+
+
+@router.post("/guest", response_model=TokenOut, status_code=201)
+def guest(db: DB):
+    """Start a private, anonymous session: no email or password needed.
+
+    The visitor gets their own account (so their résumé and jobs stay separate from
+    everyone else's), identified only by the token kept in their browser.
+    """
+    user = User(email=f"guest-{secrets.token_hex(12)}@guest.hiretrack", password_hash="!")
+    db.add(user)
+    db.commit()
+    seed_for_user(db, user, settings.prep_dir)
+    return TokenOut(token=create_token(user.id), email="")
 
 
 @router.post("/login", response_model=TokenOut)

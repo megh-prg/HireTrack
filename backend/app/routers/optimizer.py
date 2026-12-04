@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from app.database.models import Job, ResumeOptimization, User
 from app.deps import DB, CurrentUser, get_or_404, get_profile
 from app.jobs.matching import recompute_all
-from app.jobs.skills import extract_skills
+from app.jobs.skills import extract_skills, infer_roles
 from app.optimizer.ai import AIServiceUnavailable, ai_available, extract_profile_from_resume
 from app.optimizer.document import generate_docx_resume, generate_pdf_resume
 from app.optimizer.parse import detect_sections, extract_text_from_upload
@@ -73,6 +73,8 @@ def build_profile_from_resume(db: DB, user: CurrentUser):
             pass
     if not skills:
         skills = extract_skills(profile.resume_text)
+    if not roles:
+        roles = infer_roles(profile.resume_text)
 
     skills = list(dict.fromkeys(skills))
     profile.skills = skills
@@ -111,12 +113,16 @@ def optimize(job_id: int, db: DB, user: CurrentUser):
         raise HTTPException(status_code=400, detail="Add your resume first (paste it or upload a file).")
     if not job.description.strip():
         raise HTTPException(status_code=400, detail="This job has no description to optimize against.")
+    return run_optimization(db, user, job, profile.resume_text)
 
-    result = optimize_resume_for_job(profile.resume_text, job.description, fallback_keywords=job.skills)
 
-    record = _get_optimization(db, job_id, user)
+def run_optimization(db: DB, user: User, job: Job, resume_text: str) -> ResumeOptimization:
+    """Score, rewrite (grounded) and re-score the résumé for one job; keep the latest result."""
+    result = optimize_resume_for_job(resume_text, job.description, fallback_keywords=job.skills)
+
+    record = _get_optimization(db, job.id, user)
     if record is None:
-        record = ResumeOptimization(user_id=user.id, job_id=job_id)
+        record = ResumeOptimization(user_id=user.id, job_id=job.id)
         db.add(record)
     record.score_before = result["score_before"]
     record.score_after = result["score_after"]

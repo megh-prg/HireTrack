@@ -1,43 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, type BuildProfileResult, type Optimization, type OptimizedResume } from '../api'
+import { api, type BuildProfileResult, type Optimization } from '../api'
+import { ResumePreview } from '../components/ResumePreview'
 import { Card, Chip, Empty, Field, PageHeader, Score, Status } from '../components/ui'
 import { useApi } from '../hooks'
-
-function ResumePreview({ resume }: { resume: OptimizedResume }) {
-  return (
-    <div className="optimized">
-      {resume.summary && (
-        <>
-          <h4>Summary</h4>
-          <p className="muted">{resume.summary}</p>
-        </>
-      )}
-      {resume.skills && resume.skills.length > 0 && (
-        <>
-          <h4>Skills</h4>
-          <div className="chips">
-            {resume.skills.map((s) => (
-              <Chip key={s} tone="good">{s}</Chip>
-            ))}
-          </div>
-        </>
-      )}
-      {resume.experience && resume.experience.length > 0 && (
-        <>
-          <h4>Experience</h4>
-          <ul>{resume.experience.map((e, i) => <li key={i}>{e}</li>)}</ul>
-        </>
-      )}
-      {resume.projects && resume.projects.length > 0 && (
-        <>
-          <h4>Projects</h4>
-          <ul>{resume.projects.map((p, i) => <li key={i}>{p}</li>)}</ul>
-        </>
-      )}
-    </div>
-  )
-}
 
 export default function Optimizer() {
   const [params, setParams] = useSearchParams()
@@ -238,8 +204,8 @@ export default function Optimizer() {
             </div>
             {result.optimized_resume && (
               <div style={{ display: 'flex', gap: 8 }}>
-                <a className="btn small" href={api.optimizer.downloadUrl(result.job_id, 'pdf')}>PDF</a>
-                <a className="btn small" href={api.optimizer.downloadUrl(result.job_id, 'docx')}>DOCX</a>
+                <button className="btn small" onClick={() => api.optimizer.download(result.job_id, 'pdf').catch((e) => setMsg(e.message))}>PDF</button>
+                <button className="btn small" onClick={() => api.optimizer.download(result.job_id, 'docx').catch((e) => setMsg(e.message))}>DOCX</button>
               </div>
             )}
           </div>

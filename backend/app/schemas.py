@@ -222,6 +222,33 @@ class OptimizationRead(ORM):
     created_at: UTCDateTime
 
 
+# ---------------------------------------------------------------- resume-first start flow
+
+
+class DiscoverIn(BaseModel):
+    location: str = Field("", max_length=120)
+
+
+class DiscoverSource(BaseModel):
+    name: str
+    found: int
+    error: str = ""
+
+
+class DiscoverResult(BaseModel):
+    found: int
+    created: int
+    matched: int
+    sources: list[DiscoverSource]
+
+
+class TailorIn(BaseModel):
+    title: str = Field("", max_length=200)
+    company: str = Field("", max_length=200)
+    location: str = Field("", max_length=200)
+    description: str = Field(min_length=30, max_length=30000)
+
+
 # ---------------------------------------------------------------- applications
 
 
@@ -399,3 +426,15 @@ class Progress(BaseModel):
     practice_streak_days: int
     skill_gaps: list[SkillGap]
 
+
+
+class TailorResult(BaseModel):
+    """Everything for one pasted job description: fit, tailored résumé and focused prep."""
+
+    job: JobRead
+    match_score: float
+    matched_skills: list[str]
+    missing_skills: list[str]
+    optimization: OptimizationRead
+    prep: list[PrepQuestionRead]
+    prep_tracks: list[str]

@@ -171,3 +171,29 @@ def canonicalize(skills: list[str]) -> list[str]:
             if skill not in result:
                 result.append(skill)
     return result
+
+
+_ROLE = re.compile(
+    r"\b(?:(?:senior|junior|sr\.?|jr\.?|lead)\s+)?"
+    r"((?:python|backend|back-end|frontend|front-end|full[- ]?stack|software|ai|ml|machine learning|genai|llm|"
+    r"data|devops|cloud|mobile|android|ios|web|react|java|node(?:\.js)?|qa|test)"
+    r"(?:\s+(?:backend|frontend|software|ai|ml|data))?\s+"
+    r"(?:engineer|developer|scientist|analyst|architect))\b",
+    re.I,
+)
+
+
+def infer_roles(text: str, limit: int = 3) -> list[str]:
+    """Job titles named near the top of a résumé ("Software Engineer with 2 years…").
+
+    Used when the AI profile reader is unavailable, so title matching still has something
+    to compare against. Only the first ~1500 characters are read: that's where the
+    headline, summary and latest job title are.
+    """
+    roles: list[str] = []
+    for match in _ROLE.finditer(text[:1500]):
+        role = " ".join(w if w.isupper() else w.capitalize() for w in match.group(1).split())
+        role = re.sub(r"\b(Ai|Ml|Llm|Genai|Qa|Ios)\b", lambda m: m.group(1).upper().replace("GENAI", "GenAI").replace("IOS", "iOS"), role)
+        if role.lower() not in {r.lower() for r in roles}:
+            roles.append(role)
+    return roles[:limit]

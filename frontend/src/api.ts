@@ -279,7 +279,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.status === 401) {
     setToken(null)
     window.dispatchEvent(new Event('hiretrack-unauthorized'))
-    throw new ApiError(401, 'Your session expired — please sign in again.')
+    throw new ApiError(401, 'Your session expired. Please reload the page to start again.')
   }
   if (!res.ok) {
     let message = res.statusText
@@ -311,6 +311,40 @@ export interface AuthResult {
   email: string
 }
 
+export interface DiscoverResult {
+  found: number
+  created: number
+  matched: number
+  sources: { name: string; found: number; error: string }[]
+}
+
+export interface TailorResult {
+  job: Job
+  match_score: number
+  matched_skills: string[]
+  missing_skills: string[]
+  optimization: Optimization
+  prep: PrepQuestion[]
+  prep_tracks: Track[]
+}
+
+/** Download a tailored résumé. A plain link can't send the session token, so fetch it as a file. */
+export async function downloadResume(jobId: number, fmt: 'pdf' | 'docx') {
+  const token = getToken()
+  const res = await fetch(`${BASE}/api/jobs/${jobId}/optimization/download?fmt=${fmt}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new ApiError(res.status, 'Could not download the résumé. Please try again.')
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `tailored_resume.${fmt}`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export const api = {
   auth: {
     signup: (email: string, password: string) =>
@@ -318,6 +352,12 @@ export const api = {
     login: (email: string, password: string) =>
       request<AuthResult>('/api/auth/login', json('POST', { email, password })),
     me: () => request<{ id: number; email: string }>('/api/auth/me'),
+    guest: () => request<AuthResult>('/api/auth/guest', json('POST')),
+  },
+  start: {
+    discover: (location = '') => request<DiscoverResult>('/api/start/discover', json('POST', { location })),
+    tailor: (body: { title: string; company: string; location: string; description: string }) =>
+      request<TailorResult>('/api/tailor', json('POST', body)),
   },
   profile: {
     get: () => request<Profile>('/api/profile'),
@@ -364,8 +404,7 @@ export const api = {
   optimizer: {
     run: (jobId: number) => request<Optimization>(`/api/jobs/${jobId}/optimize`, json('POST')),
     get: (jobId: number) => request<Optimization>(`/api/jobs/${jobId}/optimization`),
-    downloadUrl: (jobId: number, fmt: 'pdf' | 'docx') =>
-      `${BASE}/api/jobs/${jobId}/optimization/download?fmt=${fmt}`,
+    download: downloadResume,
   },
   applications: {
     list: () => request<Application[]>('/api/applications'),

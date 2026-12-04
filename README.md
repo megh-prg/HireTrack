@@ -8,6 +8,13 @@
 
 ![Today dashboard](docs/screenshots/today.png)
 
+## Start in 10 seconds: no sign-up
+
+1. **Upload your résumé** (PDF/DOCX, or paste the text). HireTrack reads your skills and target roles, searches live openings (Remotive plus the careers boards of Indian tech companies, and Adzuna when a key is set), scores every job, lists your most common skill gaps, and builds an interview-prep plan for them.
+2. **Applying to a specific job? Paste its description.** You get your fit for that job, an ATS score with the keywords you're missing, a grounded AI rewrite of your résumé (PDF/DOCX download), and prep questions ordered by that job's gaps.
+
+Every visitor gets a private guest session automatically (their own account behind the scenes, identified only by a token in their browser), so their data stays separate without anyone creating an account. Discovery fetches each feed once per visit (feeds are cached in memory for an hour) and never saves a recurring source, so the background refresher doesn't have to poll feeds for every visitor.
+
 ## The workflow
 
 **Jobs → Matching → Résumé → Applications → Recruiters → DSA → Interview Prep → Follow-ups → Progress**
@@ -122,6 +129,9 @@ HireTrack
 | --- | --- |
 | `GET/PUT /api/profile` | Target roles, skills, locations, weekly goals (saving rescores all jobs) |
 | `GET/POST /api/jobs`, `POST /api/jobs/upload` | Job list, manual add, file import |
+| `POST /api/auth/guest` | Start a private guest session (no sign-up) |
+| `POST /api/start/discover` | Find and score live openings for the résumé's skills and roles |
+| `POST /api/tailor` | Paste a JD: fit, tailored résumé and focused prep |
 | `GET/POST/PATCH/DELETE /api/sources`, `POST /api/sources/{id}/run`, `POST /api/sources/run-all` | Saved job sources and refresh |
 | `GET /api/matching`, `POST /api/matching/analyze`, `GET /api/matching/skill-gaps` | Scores, ad-hoc JD analysis, gaps |
 | `GET/PUT /api/resume`, `POST /api/resume/upload`, `POST /api/jobs/{id}/optimize` | Résumé storage, ATS score and grounded AI rewrite per job |
@@ -136,7 +146,9 @@ Full interactive docs are at `/docs` when the backend is running.
 
 ## Roadmap
 
-- [ ] Authentication and multiple users (OAuth2 + JWT)
+- [x] Multiple users with private data (JWT), with no-sign-up guest sessions
+- [x] Résumé-first start: upload a résumé, get matching jobs and a prep plan
+- [x] Paste a job description: tailored résumé and prep for that job
 - [x] LLM résumé tailoring per job, grounded against your real experience
 - [ ] LLM mock-interview feedback per job description
 - [ ] Embedding-based semantic matching alongside keyword matching
